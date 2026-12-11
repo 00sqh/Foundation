@@ -94,8 +94,7 @@ lemma le_antisymm : φ ≼ ψ → ψ ≼ φ → φ = ψ := by
     · grind;
     have : ¬Proof T b φ := Hd b lt
     contradiction
-  have : ({φ} : V) = {ψ} := by simp [←hb.1, ←hd.1, this]
-  simpa using this
+  exact hb.unique (this ▸ hd)
 
 
 lemma iff_le_refl_provable : φ ≼ φ ↔ □φ :=
