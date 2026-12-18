@@ -347,7 +347,7 @@ omit [L.Encodable] [L.LORDefinable] in
 lemma fvar?_fvSup_pred (φ : Semiproposition L n) (h : 0 < φ.fvSup) : φ.FVar? (φ.fvSup - 1) := by
   by_cases he : φ.freeVariables = ∅
   · simp [fvSup, he] at h
-  · obtain ⟨k, hk⟩ := Finset.max_of_nonempty (Finset.nonempty_iff_ne_empty.mpr he)
+  · obtain ⟨k, hk⟩ := Finset.max_of_nonempty (Finset.ne_empty_iff_nonempty.mp he)
     rw [show φ.fvSup = k + 1 from by simp [fvSup, hk]]
     simpa using Finset.mem_of_max hk
 
@@ -463,9 +463,12 @@ lemma primrec_quote_natCast [L.Primcodable] : Primrec (fun σ : Semisentence L n
     (⌜σ₁⌝ : V) = ⌜σ₂⌝ ↔ σ₁ = σ₂ := by
   simp [quote_eq_encode]
 
-@[simp] lemma shift_quote (σ : ArithmeticSentence) : shift ℒₒᵣ (⌜σ⌝ : V) = ⌜σ⌝ := by
-  rw [Sentence.quote_def, ← Semiformula.quote_shift];
-  simp;
+@[simp] lemma shift_quote (σ : Sentence L) : shift L (⌜σ⌝ : V) = ⌜σ⌝ := by
+  rw [quote_def, ← Semiformula.quote_shift]
+  simp
+
+@[simp] lemma quote_isSentence (σ : Sentence L) : IsSentence L (⌜σ⌝ : V) :=
+  ⟨quote_isSemiformula₀ σ, shift_quote σ⟩
 
 end Sentence
 
@@ -530,6 +533,14 @@ lemma IsSemiformula.sound {n φ : ℕ} (h : IsSemiformula L n φ) :
       exact ⟨∀¹ φ, by simp⟩
     · rcases ih φ (by simp) hp with ⟨φ, rfl⟩
       exact ⟨∃¹ φ, by simp⟩
+
+variable {n : ℕ} in
+lemma IsSentence.sound (h : IsSentence L n) : ∃ σ : Sentence L, ⌜σ⌝ = n := by
+  obtain ⟨φ, rfl⟩ := h.isFormula.sound
+  have hs := h.shift_eq
+  rw [← Semiformula.quote_shift, Semiformula.quote_inj_iff] at hs
+  exact ⟨φ.toEmpty (Semiformula.freeVariables_eq_empty_of_shift_eq hs),
+    by simp [Sentence.quote_def]⟩
 
 lemma quote_allClosure {n : ℕ} (φ : Semiproposition L n) :
     (⌜(∀¹* φ : Semiproposition L 0)⌝ : V) = qqAlls (⌜φ⌝ : V) (n : V) := by
@@ -617,6 +628,12 @@ lemma subst_fvarVec_quote' {m : ℕ} (β : ArithmeticSemiproposition m) :
   change ((⌜β⌝ : Bootstrapping.Semiformula V ℒₒᵣ m).subst _).val
     = (⌜β ⇜ (fun i : Fin m ↦ (&↑i : SyntacticTerm ℒₒᵣ))⌝ : Bootstrapping.Semiformula V ℒₒᵣ 0).val
   simp [FirstOrder.Semiformula.typed_quote_substs, Semiterm.typed_quote_fvar]
+
+lemma typed_quote_rew_subst {j k : ℕ} (φ : ArithmeticSemisentence k)
+    (w : Fin k → ArithmeticSemiterm Empty j) :
+    (⌜Rew.subst w ▹ φ⌝ : Semiformula V ℒₒᵣ j) =
+      (⌜φ⌝ : Semiformula V ℒₒᵣ k).subst fun i ↦ ⌜(Rew.emb (w i) : SyntacticSemiterm ℒₒᵣ j)⌝ := by
+  simp [Sentence.typed_quote_def, Rewriting.emb_subst_eq_subst_emb];
 
 end FirstOrder.Arithmetic.Bootstrapping
 
